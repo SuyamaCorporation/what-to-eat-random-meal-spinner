@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日のランチ ランダム ご飯 スピナー</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @keyframes spin-roulette {
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(-100%); }
+  }
+  .roulette-tape {
+    animation: none;
+    transition: transform 0.05s linear;
+  }
+  .roulette-tape.spinning {
+    animation: scroll-tape 0.12s linear infinite;
+  }
+  @keyframes scroll-tape {
+    from { transform: translateY(0px); }
+    to   { transform: translateY(-60px); }
+  }
+  .result-pop {
+    animation: pop-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  @keyframes pop-in {
+    0%   { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+</style>
+</head>
+<body class="bg-orange-50 min-h-screen">
+<div class="max-w-lg mx-auto p-4">
+  <header class="text-center py-6">
+    <h1 class="text-3xl font-bold text-orange-600">🍽️ 今日のランチ</h1>
+    <p class="text-gray-500 mt-1 text-sm">何食べようか迷ったらコレ！</p>
+  </header>
+
+  <!-- Filters -->
+  <section class="bg-white rounded-2xl shadow p-4 mb-4" aria-label="フィルター設定">
+    <h2 class="font-semibold text-gray-700 mb-3">フィルター</h2>
+    <div class="mb-3">
+      <p class="text-sm text-gray-500 mb-1">ジャンル</p>
+      <div class="flex flex-wrap gap-2" id="genre-filters" role="group" aria-label="ジャンル選択">
+        <button class="filter-btn genre-btn active px-3 py-1 rounded-full text-sm border-2 border-orange-400 bg-orange-100 text-orange-700" data-genre="和食" aria-pressed="true">和食</button>
+        <button class="filter-btn genre-btn active px-3 py-1 rounded-full text-sm border-2 border-orange-400 bg-orange-100 text-orange-700" data-genre="洋食" aria-pressed="true">洋食</button>
+        <button class="filter-btn genre-btn active px-3 py-1 rounded-full text-sm border-2 border-orange-400 bg-orange-100 text-orange-700" data-genre="中華" aria-pressed="true">中華</button>
+        <button class="filter-btn genre-btn active px-3 py-1 rounded-full text-sm border-2 border-orange-400 bg-orange-100 text-orange-700" data-genre="エスニック" aria-pressed="true">エスニック</button>
+        <button class="filter-btn genre-btn active px-3 py-1 rounded-full text-sm border-2 border-orange-400 bg-orange-100 text-orange-700" data-genre="ファストフード" aria-pressed="true">ファストフード</button>
+      </div>
+    </div>
+    <div class="mb-3">
+      <p class="text-sm text-gray-500 mb-1">予算</p>
+      <div class="flex flex-wrap gap-2" id="budget-filters" role="group" aria-label="予算選択">
+        <button class="filter-btn budget-btn active px-3 py-1 rounded-full text-sm border-2 border-green-400 bg-green-100 text-green-700" data-budget="~500" aria-pressed="true">〜500円</button>
+        <button class="filter-btn budget-btn active px-3 py-1 rounded-full text-sm border-2 border-green-400 bg-green-100 text-green-700" data-budget="~1000" aria-pressed="true">〜1000円</button>
+        <button class="filter-btn budget-btn active px-3 py-1 rounded-full text-sm border-2 border-green-400 bg-green-100 text-green-700" data-budget="~1500" aria-pressed="true">〜1500円</button>
+      </div>
+    </div>
+    <div class="mb-2">
+      <p class="text-sm text-gray-500 mb-1">カロリー</p>
+      <div class="flex flex-wrap gap-2" id="calorie-filters" role="group" aria-label="カロリー選択">
+        <button class="filter-btn cal-btn active px-3 py-1 rounded-full text-sm border-2 border-blue-400 bg-blue-100 text-blue-700" data-cal="light" aria-pressed="true">軽め</button>
+        <button class="filter-btn cal-btn active px-3 py-1 rounded-full text-sm border-2 border-blue-400 bg-blue-100 text-blue-700" data-cal="normal" aria-pressed="true">普通</button>
+        <button class="filter-btn cal-btn active px-3 py-1 rounded-full text-sm border-2 border-blue-400 bg-blue-100 text-blue-700" data-cal="heavy" aria-pressed="true">がっつり</button>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 mt-3">
+      <input type="checkbox" id="exclude-recent" class="w-4 h-4 accent-orange-500" role="switch">
+      <label for="exclude-recent" class="text-sm text-gray-600">最近食べたものを除外（直近7日）</label>
+    </div>
+  </section>
+
+  <!-- Roulette -->
+  <section class="bg-white rounded-2xl shadow p-6 mb-4 text-center" aria-label="スピナー">
+    <div class="relative w-48 h-16 mx-auto mb-4 overflow-hidden rounded-xl border-4 border-orange-400 bg-orange-50 flex items-center justify-center" aria-live="polite" aria-atomic="true">
+      <div id="roulette-window" class="w-full text-center font-bold text-xl text-orange-700">
+        <div id="roulette-display">？？？</div>
+      </div>
+    </div>
+    <button id="spin-btn" class="bg-orange-500 hover:bg-orange-600 active:scale-95 text-white font-bold text-xl px-10 py-4 rounded-full shadow-lg transition-all" aria-label="スピンする">
+      🎰 スピン！
+    </button>
+    <div id="result-area" class="mt-4 hidden">
+      <div id="result-card" class="bg-orange-100 rounded-xl p-4 result-pop">
+        <p class="text-sm text-gray-500">今日のランチは…</p>
+        <p id="result-name" class="text-2xl font-bold text-orange-700 mt-1"></p>
+        <p id="result-meta" class="text-sm text-gray-500 mt-1"></p>
+        <div class="mt-3 flex gap-2 justify-center">
+          <button id="confirm-btn" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-full text-sm font-semibold" aria-label="これで決定して履歴に追加">✅ これで決定！</button>
+          <button id="retry-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-700 px-4 py-2 rounded-full text-sm" aria-label="もう一度スピンする">🔄 もう一度</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section class="bg-white rounded-2xl shadow p-4" aria-label="今日の履歴">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-gray-700">📋 食べた履歴</h2>
+      <button id="clear-history" class="text-xs text-red-400 hover:text-red-600" aria-label="履歴をクリア">クリア</button>
+    </div>
+    <div id="history-list" class="space-y-2">
+      <p id="history-empty" class="text-sm text-gray-400 text-center py-2">まだ記録がありません</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const MEALS = [
+  { name: "親子丼", genre: "和食", budget: "~500", cal: "normal" },
+  { name: "うどん", genre: "和食", budget: "~500", cal: "light" },
+  { name: "そば", genre: "和食", budget: "~500", cal: "light" },
+  { name: "天丼", genre: "和食", budget: "~1000", cal: "heavy" },
+  { name: "カツ丼", genre: "和食", budget: "~1000", cal: "heavy" },
+  { name: "寿司", genre: "和食", budget: "~1500", cal: "normal" },
+  { name: "定食（焼き魚）", genre: "和食", budget: "~1000", cal: "normal" },
+  { name: "おにぎりセット", genre: "和食", budget: "~500", cal: "light" },
+  { name: "ハンバーグ", genre: "洋食", budget: "~1000", cal: "heavy" },
+  { name: "パスタ", genre: "洋食", budget: "~1000", cal: "normal" },
+  { name: "サンドイッチ", genre: "洋食", budget: "~500", cal: "light" },
+  { name: "ピザ", genre: "洋食", budget: "~1500", cal: "heavy" },
+  { name: "グラタン", genre: "洋食", budget: "~1000", cal: "normal" },
+  { name: "シーザーサラダ", genre: "洋食", budget: "~500", cal: "light" },
+  { name: "オムライス", genre: "洋食", budget: "~1000", cal: "normal" },
+  { name: "ラーメン", genre: "中華", budget: "~1000", cal: "heavy" },
+  { name: "チャーハン", genre: "中華", budget: "~500", cal: "normal" },
+  { name: "餃子定食", genre: "中華", budget: "~1000", cal: "heavy" },
+  { name: "麻婆豆腐", genre: "中華", budget: "~1000", cal: "normal" },
+  { name: "中華丼", genre: "中華", budget: "~500", cal: "normal" },
+  { name: "春巻き", genre: "中華", budget: "~500", cal: "light" },
+  { name: "パッタイ", genre: "エスニック", budget: "~1000", cal: "normal" },
+  { name: "カレー（インド）", genre: "エスニック", budget: "~1000", cal: "normal" },
+  { name: "フォー", genre: "エスニック", budget: "~1000", cal: "light" },
+  { name: "タコス", genre: "エスニック", budget: "~1000", cal: "normal" },
+  { name: "ビビンバ", genre: "エスニック", budget: "~1000", cal: "normal" },
+  { name: "トムヤムクン", genre: "エスニック", budget: "~1500", cal: "light" },
+  { name: "ハンバーガー", genre: "ファストフード", budget: "~500", cal: "heavy" },
+  { name: "フライドチキン", genre: "ファストフード", budget: "~500", cal: "heavy" },
+  { name: "ホットドッグ", genre: "ファストフード", budget: "~500", cal: "normal" },
+  { name: "カップ麺", genre: "ファストフード", budget: "~500", cal: "light" },
+  { name: "牛丼", genre: "ファストフード", budget: "~500", cal: "heavy" },
+  { name: "コンビニ弁当", genre: "ファストフード", budget: "~500", cal: "normal" },
+];
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem('meal-history') || '[]'); } catch { return []; }
+}
+function saveHistory(h) { localStorage.setItem('meal-history', JSON.stringify(h)); }
+
+let currentResult = null;
+let spinning = false;
+
+const genreActive = new Set(["和食","洋食","中華","エスニック","ファストフード"]);
+const budgetActive = new Set(["~500","~1000","~1500"]);
+const calActive = new Set(["light","normal","heavy"]);
+
+function toggleFilter(set, val, btn) {
+  if (set.has(val)) {
+    if (set.size <= 1) return; // always keep at least one
+    set.delete(val);
+    btn.classList.remove('active');
+    btn.setAttribute('aria-pressed','false');
+    const colors = btn.classList.contains('genre-btn') ? ['border-orange-400','bg-orange-100','text-orange-700'] :
+                   btn.classList.contains('budget-btn') ? ['border-green-400','bg-green-100','text-green-700'] :
+                   ['border-blue-400','bg-blue-100','text-blue-700'];
+    colors.forEach(c => btn.classList.remove(c));
+    btn.classList.add('border-gray-200','bg-gray-50','text-gray-400');
+  } else {
+    set.add(val);
+    btn.classList.add('active');
+    btn.setAttribute('aria-pressed','true');
+    btn.classList.remove('border-gray-200','bg-gray-50','text-gray-400');
+    if (btn.classList.contains('genre-btn')) btn.classList.add('border-orange-400','bg-orange-100','text-orange-700');
+    else if (btn.classList.contains('budget-btn')) btn.classList.add('border-green-400','bg-green-100','text-green-700');
+    else btn.classList.add('border-blue-400','bg-blue-100','text-blue-700');
+  }
+}
+
+document.querySelectorAll('.genre-btn').forEach(b => b.addEventListener('click', () => toggleFilter(genreActive, b.dataset.genre, b)));
+document.querySelectorAll('.budget-btn').forEach(b => b.addEventListener('click', () => toggleFilter(budgetActive, b.dataset.budget, b)));
+document.querySelectorAll('.cal-btn').forEach(b => b.addEventListener('click', () => toggleFilter(calActive, b.dataset.cal, b)));
+
+function getFiltered() {
+  const excludeRecent = document.getElementById('exclude-recent').checked;
+  const history = loadHistory();
+  const recentNames = excludeRecent
+    ? new Set(history.filter(h => Date.now() - h.ts < 7 * 86400000).map(h => h.name))
+    : new Set();
+  return MEALS.filter(m =>
+    genreActive.has(m.genre) &&
+    budgetActive.has(m.budget) &&
+    calActive.has(m.cal) &&
+    !recentNames.has(m.name)
+  );
+}
+
+const display = document.getElementById('roulette-display');
+const resultArea = document.getElementById('result-area');
+const resultCard = document.getElementById('result-card');
+
+function spin() {
+  if (spinning) return;
+  const pool = getFiltered();
+  if (pool.length === 0) {
+    alert('条件に合うメニューがありません。フィルターを見直してください。');
+    return;
+  }
+  spinning = true;
+  resultArea.classList.add('hidden');
+  document.getElementById('spin-btn').disabled = true;
+
+  let elapsed = 0;
+  const total = 1800;
+  let idx = 0;
+  const interval = setInterval(() => {
+    idx = (idx + 1) % pool.length;
+    display.textContent = pool[idx].name;
+    elapsed += 80;
+    if (elapsed >= total) {
+      clearInterval(interval);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      display.textContent = chosen.name;
+      currentResult = chosen;
+      showResult(chosen);
+      spinning = false;
+      document.getElementById('spin-btn').disabled = false;
+    }
+  }, 80);
+}
+
+function showResult(meal) {
+  const budgetLabel = { "~500": "〜500円", "~1000": "〜1000円", "~1500": "〜1500円" }[meal.budget];
+  const calLabel = { light: "軽め", normal: "普通", heavy: "がっつり" }[meal.cal];
+  document.getElementById('result-name').textContent = meal.name;
+  document.getElementById('result-meta').textContent = `${meal.genre} ／ ${budgetLabel} ／ カロリー: ${calLabel}`;
+  resultCard.classList.remove('result-pop');
+  void resultCard.offsetWidth;
+  resultCard.classList.add('result-pop');
+  resultArea.classList.remove('hidden');
+}
+
+document.getElementById('spin-btn').addEventListener('click', spin);
+document.getElementById('retry-btn').addEventListener('click', spin);
+document.getElementById('confirm-btn').addEventListener('click', () => {
+  if (!currentResult) return;
+  const history = loadHistory();
+  history.unshift({ name: currentResult.name, genre: currentResult.genre, ts: Date.now() });
+  saveHistory(history);
+  renderHistory();
+  resultArea.classList.add('hidden');
+  display.textContent = '決定！';
+  currentResult = null;
+});
+
+document.getElementById('clear-history').addEventListener('click', () => {
+  if (confirm('履歴をすべて削除しますか？')) {
+    localStorage.removeItem('meal-history');
+    renderHistory();
+  }
+});
+
+function renderHistory() {
+  const history = loadHistory();
+  const list = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  list.innerHTML = '';
+  if (history.length === 0) {
+    list.appendChild(empty);
+    empty.classList.remove('hidden');
+    return;
+  }
+  history.forEach(h => {
+    const d = new Date(h.ts);
+    const dateStr = `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    const el = document.createElement('div');
+    el.className = 'flex justify-between items-center text-sm bg-orange-50 rounded-lg px-3 py-2';
+    const name = document.createElement('span');
+    name.className = 'font-medium text-orange-700';
+    name.textContent = h.name;
+    const meta = document.createElement('span');
+    meta.className = 'text-gray-400 text-xs';
+    meta.textContent = `${h.genre} ／ ${dateStr}`;
+    el.appendChild(name);
+    el.appendChild(meta);
+    list.appendChild(el);
+  });
+}
+
+renderHistory();
+</script>
+</body>
+</html>
